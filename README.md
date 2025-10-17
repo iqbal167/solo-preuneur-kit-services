@@ -104,9 +104,9 @@ make migrate-down     # Rollback migrations
 ## 🧪 Testing
 
 ```bash
-./scripts/curl/test-auth-improved.sh  # Test auth endpoints
-./scripts/curl/test-health.sh         # Health check
-./scripts/curl/test-info.sh           # Info endpoint
+./scripts/curl/test-auth.sh         # Test auth endpoints
+./scripts/curl/test-health.sh       # Health check
+./scripts/curl/test-info.sh         # Info endpoint
 ```
 
 ## 📊 API Endpoints
