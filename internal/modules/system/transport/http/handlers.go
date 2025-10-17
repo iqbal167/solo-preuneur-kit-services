@@ -21,12 +21,7 @@ func NewSystemHandler(config *config.Config, db *sql.DB) *SystemHandler {
 	}
 }
 
-func (h *SystemHandler) RegisterRoutes(r router.RouteGroup) {
-	r.GET("/", h.infoHandler)
-	r.GET("/health", h.healthHandler)
-}
-
-func (h *SystemHandler) healthHandler(w http.ResponseWriter, r *http.Request) {
+func (h *SystemHandler) HealthHandler(w http.ResponseWriter, r *http.Request) {
 	response := map[string]interface{}{
 		"status":    "healthy",
 		"timestamp": time.Now(),
@@ -48,7 +43,7 @@ func (h *SystemHandler) healthHandler(w http.ResponseWriter, r *http.Request) {
 	router.Response.JSONOk(w, r, response)
 }
 
-func (h *SystemHandler) infoHandler(w http.ResponseWriter, r *http.Request) {
+func (h *SystemHandler) InfoHandler(w http.ResponseWriter, r *http.Request) {
 	response := map[string]interface{}{
 		"status": "success",
 		"data": map[string]string{

@@ -51,7 +51,10 @@ func TestSystemHandler_Routes(t *testing.T) {
 			// Create router using factory
 			factory := router.NewFactory()
 			r := factory.CreateDefault()
-			handler.RegisterRoutes(r)
+
+			// Register routes manually for testing
+			r.GET("/", handler.InfoHandler)
+			r.GET("/health", handler.HealthHandler)
 
 			req := httptest.NewRequest(tt.method, tt.path, nil)
 			w := httptest.NewRecorder()

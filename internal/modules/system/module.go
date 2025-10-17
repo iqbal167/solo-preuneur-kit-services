@@ -1,22 +1,19 @@
 package system
 
 import (
-	"database/sql"
-
-	"github.com/iqbal167/solo-preuneur-kit-services/internal/config"
 	systemHttp "github.com/iqbal167/solo-preuneur-kit-services/internal/modules/system/transport/http"
+	"github.com/iqbal167/solo-preuneur-kit-services/pkg/router"
 )
 
-// Module represents the system module for health and info endpoints
 type Module struct {
-	HTTPHandler *systemHttp.SystemHandler
+	handler *systemHttp.SystemHandler
 }
 
-// New creates a new system module instance
-func New(config *config.Config, db *sql.DB) *Module {
-	httpHandler := systemHttp.NewSystemHandler(config, db)
+func (m *Module) Name() string {
+	return "system"
+}
 
-	return &Module{
-		HTTPHandler: httpHandler,
-	}
+func (m *Module) RegisterRoutes(r router.RouteGroup) {
+	r.GET("/", m.handler.InfoHandler)
+	r.GET("/health", m.handler.HealthHandler)
 }
