@@ -8,6 +8,7 @@ import (
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/database"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/events"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/router"
+	"github.com/iqbal167/solo-preuneur-kit-services/pkg/storage"
 	"gorm.io/gorm"
 )
 
@@ -15,6 +16,7 @@ import (
 type Dependencies struct {
 	Config    *config.Config
 	Logger    *slog.Logger
+	Storage   *storage.Manager
 	DB        *sql.DB
 	GormDB    *gorm.DB
 	DBManager *database.Manager

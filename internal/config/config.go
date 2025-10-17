@@ -12,6 +12,7 @@ type Config struct {
 	App      AppConfig      `mapstructure:",squash"`
 	Storages StoragesConfig `mapstructure:",squash"`
 	CORS     CORSConfig     `mapstructure:",squash"`
+	JWT      JWTConfig      `mapstructure:",squash"`
 }
 
 type AppConfig struct {
@@ -48,6 +49,10 @@ type RedisConfig struct {
 	Port     string `mapstructure:"REDIS_PORT" validate:"required"`
 	Password string `mapstructure:"REDIS_PASSWORD"`
 	Database int    `mapstructure:"REDIS_DATABASE" validate:"min=0,max=15"`
+}
+
+type JWTConfig struct {
+	Secret string `mapstructure:"JWT_SECRET" validate:"required"`
 }
 
 func newConfig() (*Config, error) {
@@ -93,6 +98,8 @@ func (c *Config) setDefaults() {
 	viper.SetDefault("REDIS_PORT", "6379")
 	viper.SetDefault("REDIS_DATABASE", "0")
 
+	// JWT defaults
+	viper.SetDefault("JWT_SECRET", "your-super-secret-jwt-key-change-in-production")
 }
 
 func (c *Config) validate() error {

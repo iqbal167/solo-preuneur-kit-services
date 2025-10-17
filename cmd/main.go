@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/iqbal167/solo-preuneur-kit-services/internal/app"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/config"
-	"github.com/iqbal167/solo-preuneur-kit-services/pkg/app"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/logger"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/server"
 )

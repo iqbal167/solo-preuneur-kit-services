@@ -10,6 +10,7 @@ import (
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/config"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/database"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules"
+	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules/auth"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules/system"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/events"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/router"
@@ -23,6 +24,7 @@ import (
 type Application struct {
 	config         *config.Config
 	logger         *slog.Logger
+	storageManager *storage.Manager
 	dbManager      *database.Manager
 	moduleRegistry *modules.Registry
 	eventBus       events.EventBus
@@ -124,8 +126,9 @@ func (app *Application) Shutdown(ctx context.Context) error {
 	return nil
 }
 
-// Initialize creates database manager
+// Initialize creates database and storage managers
 func (app *Application) Initialize() {
+	app.storageManager = storage.NewManager()
 	app.dbManager = database.NewManager()
 }
 
@@ -133,10 +136,23 @@ func (app *Application) Initialize() {
 func (app *Application) addModuleFactories() {
 	// Add system module factory
 	app.moduleRegistry.AddFactory(&system.Factory{})
+	// Add auth module factory
+	app.moduleRegistry.AddFactory(&auth.Factory{})
 }
 
 // initDatabase initializes database connections using unified manager
 func (app *Application) initDatabase(ctx context.Context) error {
+	// Configure storage first
+	dbStorageConfig := app.config.Storages.Database.ToStorageConfig()
+	if err := app.storageManager.AddStorage("postgres", "postgres", dbStorageConfig); err != nil {
+		return fmt.Errorf("failed to add postgres storage: %w", err)
+	}
+
+	// Connect to storage
+	if err := app.storageManager.Connect(ctx, "postgres"); err != nil {
+		return fmt.Errorf("failed to connect to postgres storage: %w", err)
+	}
+
 	// Configure database
 	dbConfig := &storage.Config{
 		Host:            app.config.Storages.Database.Host,
@@ -186,6 +202,7 @@ func (app *Application) initModules() error {
 	moduleDeps := &modules.Dependencies{
 		Config:    app.config,
 		Logger:    app.logger,
+		Storage:   app.storageManager,
 		DB:        db,
 		GormDB:    gormDB,
 		DBManager: app.dbManager,
