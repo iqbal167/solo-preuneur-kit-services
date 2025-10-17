@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Solo Preneur Kit DB",
+      "Group": "Servers",
+      "Port": 5432,
+      "Username": "postgres",
+      "Host": "postgres",
+      "SSLMode": "prefer",
+      "MaintenanceDB": "solo_preneur_db",
+      "PassFile": "/pgadmin4/pgpassfile"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-solo_preneur_db}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - '${DB_PORT:-54321}:5432'
+    volumes:
+      - postgres_migrate_data:/var/lib/postgresql/data/
+    networks:
+      - migrate-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-solo_preneur_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+      args:
+        - DB_DRIVER=${DB_DRIVER:-postgres}
+    command: ["migrate", "-path", "/migrations", "-database", "postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-solo_preneur_db}?sslmode=disable", "-verbose", "up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - migrate-network
+    volumes:
+      - ./migrations:/migrations:ro
+
+  migrate-down:
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+      args:
+        - DB_DRIVER=${DB_DRIVER:-postgres}
+    command: ["migrate", "-path", "/migrations", "-database", "postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-solo_preneur_db}?sslmode=disable", "-verbose", "down", "1"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - migrate-network
+    volumes:
+      - ./migrations:/migrations:ro
+    profiles:
+      - rollback
+
+volumes:
+  postgres_migrate_data:
+
+networks:
+  migrate-network:
+    driver: bridge
