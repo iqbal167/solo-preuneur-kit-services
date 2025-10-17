@@ -2,12 +2,15 @@
 
 A production-ready Go microservices foundation built with Clean Architecture and DDD principles.
 
-## 🏗️ Architecture
+> **Portfolio Project**: This project demonstrates technical capabilities in building scalable, production-ready backend systems using modern Go practices and architectural patterns.
+
+## 🎯 Project Highlights
 
 - **Clean Architecture** - Domain-driven design with clear boundaries
-- **Modular Monolith** - Easy microservices extraction path
+- **Modular Monolith** - Easy microservices extraction path  
 - **Event-Driven** - Domain events for loose coupling
 - **Router Agnostic** - Support for Chi, Gin, Echo
+- **Production Ready** - Complete observability, testing, and deployment setup
 
 ## 🔐 Authentication System
 
@@ -209,3 +212,5 @@ docker-compose up -d
 ## 📄 License
 
 MIT License - see LICENSE file for details
+
+**Portfolio Project**: This project showcases technical capabilities for potential collaboration opportunities.
