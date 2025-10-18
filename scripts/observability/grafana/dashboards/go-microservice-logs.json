@@ -44,7 +44,7 @@
               "type": "linear"
             },
             "showPoints": "never",
-            "spanNulls": false,
+            "spanNulls": true,
             "stacking": {
               "group": "A",
               "mode": "none"
@@ -91,9 +91,8 @@
       "pluginVersion": "8.0.0",
       "targets": [
         {
-          "expr": "sum(rate({job=\"fluentbit\", service=\"fastapi-backend\"} |= \"ERROR\" [5m])) by (container_name)",
-          "refId": "A",
-          "legendFormat": "Error Rate"
+          "expr": "sum(rate({job=\"go-microservice\", app=\"solo-preneur-kit-services\"} |= \"ERROR\" [5m])) by (container_name)",
+          "refId": "A"
         }
       ],
       "title": "Error Rate",
@@ -125,7 +124,7 @@
               "type": "linear"
             },
             "showPoints": "never",
-            "spanNulls": false,
+            "spanNulls": true,
             "stacking": {
               "group": "A",
               "mode": "none"
@@ -172,9 +171,8 @@
       "pluginVersion": "8.0.0",
       "targets": [
         {
-          "expr": "sum(rate({job=\"fluentbit\", service=\"fastapi-backend\"} [5m])) by (container_name)",
-          "refId": "A",
-          "legendFormat": "Log Rate"
+          "expr": "sum(rate({job=\"go-microservice\", app=\"solo-preneur-kit-services\"} [5m])) by (container_name)",
+          "refId": "A"
         }
       ],
       "title": "Log Rate",
@@ -184,9 +182,12 @@
       "datasource": "Loki",
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
           "custom": {
-            "displayMode": "list",
-            "filterable": false
+            "align": "auto",
+            "displayMode": "auto"
           },
           "mappings": [],
           "thresholds": {
@@ -206,46 +207,39 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 12,
+        "h": 8,
         "w": 24,
         "x": 0,
         "y": 8
       },
-      "id": 1,
+      "id": 4,
       "options": {
-        "showTime": true,
-        "showLabels": false,
-        "showCommonLabels": false,
-        "wrapLogMessage": false,
-        "prettifyLogMessage": false,
-        "enableLogDetails": true,
-        "dedupStrategy": "none",
-        "sortOrder": "Descending"
+        "showHeader": true
       },
       "pluginVersion": "8.0.0",
       "targets": [
         {
-          "expr": "{job=\"fluentbit\", service=\"fastapi-backend\"}",
+          "expr": "{job=\"go-microservice\", app=\"solo-preneur-kit-services\"}",
           "refId": "A"
         }
       ],
-      "title": "Application Logs",
+      "title": "Go Microservice Logs",
       "type": "logs"
     }
   ],
   "schemaVersion": 27,
   "style": "dark",
-  "tags": ["fastapi", "backend", "logs"],
+  "tags": ["go", "microservice", "logs"],
   "templating": {
     "list": []
   },
   "time": {
-    "from": "now-1h",
+    "from": "now-6h",
     "to": "now"
   },
   "timepicker": {},
   "timezone": "",
-  "title": "FastAPI Backend Logs",
-  "uid": "fastapi-backend-logs",
+  "title": "Go Microservice Logs",
+  "uid": "go-microservice-logs",
   "version": 1
 }
