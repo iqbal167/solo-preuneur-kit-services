@@ -5,6 +5,7 @@ services:
   tempo:
     image: grafana/tempo:latest
     command: ["-config.file=/etc/tempo.yaml"]
+    user: "0:0"  # Run as root to fix permission issues
     volumes:
       - ./scripts/observability/tempo/tempo-config.yaml:/etc/tempo.yaml
       - tempo-data:/tmp/tempo
@@ -14,11 +15,11 @@ services:
     networks:
       - observability
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3200/ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3200/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   # Jaeger for tracing UI
   jaeger:

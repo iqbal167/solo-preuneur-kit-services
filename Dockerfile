@@ -1,4 +1,4 @@
-FROM golang:1.22.5-alpine AS builder
+FROM golang:1.24-alpine AS builder
 WORKDIR /builder
 ENV GO111MODULE=on CGO_ENABLED=0
 
