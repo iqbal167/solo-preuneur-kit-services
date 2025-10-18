@@ -13,6 +13,7 @@ import (
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules/auth"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules/system"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/events"
+	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/tracing"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/router"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/storage"
 
@@ -41,6 +42,16 @@ func New(ctx context.Context, deps Dependencies) (*Application, error) {
 	app := &Application{
 		config: deps.Config,
 		logger: deps.Logger,
+	}
+
+	// Initialize tracer
+	shutdown, err := tracing.InitTracer("solo-preneur-kit-services", "localhost:4317")
+	if err != nil {
+		app.logger.Warn("Failed to initialize tracer", "error", err)
+	} else {
+		app.logger.Info("Tracer initialized successfully")
+		// Store shutdown function for later cleanup
+		defer shutdown()
 	}
 
 	// Initialize database manager
@@ -72,6 +83,7 @@ func (app *Application) HTTPHandler() http.Handler {
 	r := factory.CreateDefault()
 
 	// Add middleware (Chi-specific for now, but can be abstracted)
+	r.Use(tracing.TracingMiddleware)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(60 * time.Second))
