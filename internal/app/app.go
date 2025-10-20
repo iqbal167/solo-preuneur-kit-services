@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/config"
@@ -29,6 +30,7 @@ type Application struct {
 	dbManager      *database.Manager
 	moduleRegistry *modules.Registry
 	eventBus       events.EventBus
+	tracerShutdown func() // Add tracer shutdown function
 }
 
 // Dependencies holds all external dependencies for the application
@@ -45,13 +47,17 @@ func New(ctx context.Context, deps Dependencies) (*Application, error) {
 	}
 
 	// Initialize tracer
-	shutdown, err := tracing.InitTracer("solo-preneur-kit-services", "localhost:4317")
+	otlpEndpoint := "localhost:4317" // default
+	if endpoint := os.Getenv("OTLP_ENDPOINT"); endpoint != "" {
+		otlpEndpoint = endpoint
+	}
+	shutdown, err := tracing.InitTracer("solo-preneur-kit-services", otlpEndpoint)
 	if err != nil {
 		app.logger.Warn("Failed to initialize tracer", "error", err)
 	} else {
 		app.logger.Info("Tracer initialized successfully")
 		// Store shutdown function for later cleanup
-		defer shutdown()
+		app.tracerShutdown = shutdown
 	}
 
 	// Initialize database manager
@@ -125,6 +131,11 @@ func (app *Application) HTTPHandler() http.Handler {
 // Shutdown gracefully shuts down the application
 func (app *Application) Shutdown(ctx context.Context) error {
 	app.logger.Info("Shutting down application...")
+
+	// Shutdown tracer first to flush traces
+	if app.tracerShutdown != nil {
+		app.tracerShutdown()
+	}
 
 	// Close database connections
 	if app.dbManager != nil {

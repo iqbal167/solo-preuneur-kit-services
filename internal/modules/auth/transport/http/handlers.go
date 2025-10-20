@@ -2,12 +2,17 @@ package http
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules/auth/service"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/router"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type AuthHandler struct {
@@ -23,23 +28,43 @@ func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 }
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
+	tracer := otel.Tracer("auth-handler")
+	ctx, span := tracer.Start(r.Context(), "auth.handler.register",
+		trace.WithAttributes(
+			attribute.String("handler", "register"),
+			attribute.String("method", r.Method),
+		),
+	)
+	defer span.End()
+
+	fmt.Printf("🔍 Creating span: auth.handler.register\n")
+
 	var req service.RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "invalid request body")
 		router.Response.JSONError(w, r, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 
+	span.SetAttributes(attribute.String("user.email", req.Email))
+
 	if err := h.validator.Struct(&req); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "validation failed")
 		router.Response.JSONError(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	tokens, err := h.authService.Register(r.Context(), &req)
+	tokens, err := h.authService.Register(ctx, &req)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "registration failed")
 		router.Response.JSONError(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
 
+	span.SetStatus(codes.Ok, "registration successful")
 	router.Response.JSON(w, r, http.StatusCreated, map[string]interface{}{
 		"message": "User registered successfully",
 		"data":    tokens,
@@ -47,23 +72,41 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+	tracer := otel.Tracer("auth-handler")
+	ctx, span := tracer.Start(r.Context(), "auth.handler.login",
+		trace.WithAttributes(
+			attribute.String("handler", "login"),
+			attribute.String("method", r.Method),
+		),
+	)
+	defer span.End()
+
 	var req service.LoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "invalid request body")
 		router.Response.JSONError(w, r, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 
+	span.SetAttributes(attribute.String("user.email", req.Email))
+
 	if err := h.validator.Struct(&req); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "validation failed")
 		router.Response.JSONError(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	tokens, err := h.authService.Login(r.Context(), &req)
+	tokens, err := h.authService.Login(ctx, &req)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "login failed")
 		router.Response.JSONError(w, r, http.StatusUnauthorized, err.Error())
 		return
 	}
 
+	span.SetStatus(codes.Ok, "login successful")
 	router.Response.JSON(w, r, http.StatusOK, map[string]interface{}{
 		"message": "Login successful",
 		"data":    tokens,

@@ -17,15 +17,9 @@ processors:
     check_interval: 1s
 
 exporters:
-  # Send to Jaeger
-  otlp/jaeger:
-    endpoint: jaeger:4317
-    tls:
-      insecure: true
-  
-  # Send to Tempo
-  otlp/tempo:
-    endpoint: tempo:4317
+  # Send to Tempo HTTP API
+  otlphttp/tempo:
+    endpoint: http://tempo:3200/v1/traces
     tls:
       insecure: true
 
@@ -40,7 +34,7 @@ service:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, batch]
-      exporters: [otlp/jaeger, otlp/tempo]
+      exporters: [otlphttp/tempo]
   
   telemetry:
     logs:

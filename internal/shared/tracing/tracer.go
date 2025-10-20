@@ -2,6 +2,7 @@ package tracing
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"go.opentelemetry.io/otel"
@@ -16,14 +17,18 @@ import (
 func InitTracer(serviceName, otlpEndpoint string) (func(), error) {
 	ctx := context.Background()
 
+	fmt.Printf("🔧 Initializing tracer: service=%s, endpoint=%s\n", serviceName, otlpEndpoint)
+
 	// Create OTLP gRPC exporter
 	exporter, err := otlptracegrpc.New(ctx,
 		otlptracegrpc.WithEndpoint(otlpEndpoint),
 		otlptracegrpc.WithInsecure(),
 	)
 	if err != nil {
+		fmt.Printf("❌ Failed to create exporter: %v\n", err)
 		return nil, err
 	}
+	fmt.Println("✅ OTLP exporter created successfully")
 
 	// Create resource
 	res, err := resource.New(ctx,
@@ -33,20 +38,25 @@ func InitTracer(serviceName, otlpEndpoint string) (func(), error) {
 		),
 	)
 	if err != nil {
+		fmt.Printf("❌ Failed to create resource: %v\n", err)
 		return nil, err
 	}
 
-	// Create trace provider
+	// Create trace provider with simple processor for immediate export
 	tp := sdktrace.NewTracerProvider(
-		sdktrace.WithBatcher(exporter),
+		sdktrace.WithSpanProcessor(sdktrace.NewSimpleSpanProcessor(exporter)),
 		sdktrace.WithResource(res),
 	)
 
 	otel.SetTracerProvider(tp)
 	otel.SetTextMapPropagator(propagation.TraceContext{})
 
+	fmt.Println("✅ Tracer provider configured")
+
 	return func() {
+		fmt.Println("🛑 Shutting down tracer...")
 		tp.Shutdown(ctx)
+		fmt.Println("✅ Tracer shutdown complete")
 	}, nil
 }
 

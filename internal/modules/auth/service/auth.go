@@ -9,6 +9,10 @@ import (
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules/auth/domain"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/errors"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/events"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type AuthService struct {
@@ -41,13 +45,26 @@ func NewAuthService(userRepo domain.UserRepository, jwtService *JWTService, even
 }
 
 func (s *AuthService) Register(ctx context.Context, req *RegisterRequest) (*domain.TokenPair, error) {
+	tracer := otel.Tracer("auth-service")
+	ctx, span := tracer.Start(ctx, "auth.service.register",
+		trace.WithAttributes(
+			attribute.String("service", "auth"),
+			attribute.String("operation", "register"),
+			attribute.String("user.email", req.Email),
+		),
+	)
+	defer span.End()
+
 	// Check if user already exists
+	span.AddEvent("checking existing user")
 	existingUser, err := s.userRepo.GetByEmail(ctx, req.Email)
 	if err == nil && existingUser != nil {
+		span.SetStatus(codes.Error, "email already registered")
 		return nil, errors.NewValidationError("email already registered", nil)
 	}
 
 	// Create new user
+	span.AddEvent("creating new user")
 	user := &domain.User{
 		ID:        uuid.New().String(),
 		Email:     req.Email,
@@ -57,21 +74,32 @@ func (s *AuthService) Register(ctx context.Context, req *RegisterRequest) (*doma
 		UpdatedAt: time.Now(),
 	}
 
+	span.SetAttributes(attribute.String("user.id", user.ID))
+
 	if hashErr := user.HashPassword(req.Password); hashErr != nil {
+		span.RecordError(hashErr)
+		span.SetStatus(codes.Error, "failed to hash password")
 		return nil, errors.NewInternalError("failed to hash password")
 	}
 
+	span.AddEvent("saving user to database")
 	if createErr := s.userRepo.Create(ctx, user); createErr != nil {
+		span.RecordError(createErr)
+		span.SetStatus(codes.Error, "failed to create user")
 		return nil, errors.NewInternalError("failed to create user")
 	}
 
 	// Generate tokens
+	span.AddEvent("generating tokens")
 	tokens, tokenErr := s.jwtService.GenerateTokenPair(ctx, user)
 	if tokenErr != nil {
+		span.RecordError(tokenErr)
+		span.SetStatus(codes.Error, "failed to generate tokens")
 		return nil, errors.NewInternalError("failed to generate tokens")
 	}
 
 	// Publish user created event
+	span.AddEvent("publishing user created event")
 	event := events.NewEvent(events.UserCreated, map[string]interface{}{
 		"user_id": user.ID,
 		"email":   user.Email,
@@ -79,28 +107,50 @@ func (s *AuthService) Register(ctx context.Context, req *RegisterRequest) (*doma
 	})
 	s.eventBus.Publish(ctx, event)
 
+	span.SetStatus(codes.Ok, "registration successful")
 	return tokens, nil
 }
 
 func (s *AuthService) Login(ctx context.Context, req *LoginRequest) (*domain.TokenPair, error) {
+	tracer := otel.Tracer("auth-service")
+	ctx, span := tracer.Start(ctx, "auth.service.login",
+		trace.WithAttributes(
+			attribute.String("service", "auth"),
+			attribute.String("operation", "login"),
+			attribute.String("user.email", req.Email),
+		),
+	)
+	defer span.End()
+
+	span.AddEvent("fetching user by email")
 	user, err := s.userRepo.GetByEmail(ctx, req.Email)
 	if err != nil {
+		span.SetStatus(codes.Error, "invalid credentials")
 		return nil, errors.NewValidationError("invalid credentials", nil)
 	}
 
+	span.SetAttributes(attribute.String("user.id", user.ID))
+
 	if !user.IsActive {
+		span.SetStatus(codes.Error, "account inactive")
 		return nil, errors.NewValidationError("account is inactive", nil)
 	}
 
+	span.AddEvent("validating password")
 	if !user.CheckPassword(req.Password) {
+		span.SetStatus(codes.Error, "invalid password")
 		return nil, errors.NewValidationError("invalid credentials", nil)
 	}
 
+	span.AddEvent("generating tokens")
 	tokens, tokenErr := s.jwtService.GenerateTokenPair(ctx, user)
 	if tokenErr != nil {
+		span.RecordError(tokenErr)
+		span.SetStatus(codes.Error, "failed to generate tokens")
 		return nil, errors.NewInternalError("failed to generate tokens")
 	}
 
+	span.SetStatus(codes.Ok, "login successful")
 	return tokens, nil
 }
 

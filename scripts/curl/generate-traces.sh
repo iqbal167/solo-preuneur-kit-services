@@ -4,9 +4,13 @@ echo "🚀 Starting trace generation..."
 echo "📊 Traces will be sent to Tempo via OpenTelemetry Collector"
 echo ""
 
+# Get script directory and project root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+
 # Start the application in background
 echo "Starting application..."
-cd /Users/jds/Desktop/kivabi-solutions/solo-preuneur-kit-services
+cd "$PROJECT_ROOT"
 make dev &
 APP_PID=$!
 
