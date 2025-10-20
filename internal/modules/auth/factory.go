@@ -22,9 +22,9 @@ func (f *Factory) Create(deps *modules.Dependencies) (modules.Module, error) {
 		return nil, err
 	}
 
-	// Create repositories
-	userRepo := postgres.NewUserRepository(db)
-	refreshTokenRepo := postgres.NewRefreshTokenRepository(db)
+	// Create repositories with both raw DB and GORM
+	userRepo := postgres.NewUserRepository(db, deps.GormDB)
+	refreshTokenRepo := postgres.NewRefreshTokenRepository(db, deps.GormDB)
 
 	// Create JWT service
 	jwtService := service.NewJWTService(
