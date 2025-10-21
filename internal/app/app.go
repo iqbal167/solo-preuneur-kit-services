@@ -14,11 +14,12 @@ import (
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules/auth"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/modules/system"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/events"
+	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/middleware"
 	"github.com/iqbal167/solo-preuneur-kit-services/internal/shared/tracing"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/router"
 	"github.com/iqbal167/solo-preuneur-kit-services/pkg/storage"
 
-	"github.com/go-chi/chi/v5/middleware"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 )
 
@@ -90,9 +91,9 @@ func (app *Application) HTTPHandler() http.Handler {
 
 	// Add middleware (Chi-specific for now, but can be abstracted)
 	r.Use(tracing.TracingMiddleware)
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(60 * time.Second))
+	r.Use(middleware.JSONLogger(app.logger))
+	r.Use(chimiddleware.Recoverer)
+	r.Use(chimiddleware.Timeout(60 * time.Second))
 
 	// CORS configuration
 	r.Use(cors.Handler(cors.Options{

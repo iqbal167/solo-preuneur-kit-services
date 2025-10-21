@@ -3,7 +3,9 @@ package tracing
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
+	"os"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
@@ -16,8 +18,9 @@ import (
 
 func InitTracer(serviceName, otlpEndpoint string) (func(), error) {
 	ctx := context.Background()
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
-	fmt.Printf("🔧 Initializing tracer: service=%s, endpoint=%s\n", serviceName, otlpEndpoint)
+	logger.Info("Initializing tracer", "service", serviceName, "endpoint", otlpEndpoint)
 
 	// Create OTLP gRPC exporter
 	exporter, err := otlptracegrpc.New(ctx,
@@ -25,10 +28,10 @@ func InitTracer(serviceName, otlpEndpoint string) (func(), error) {
 		otlptracegrpc.WithInsecure(),
 	)
 	if err != nil {
-		fmt.Printf("❌ Failed to create exporter: %v\n", err)
+		logger.Error("Failed to create exporter", "error", err)
 		return nil, err
 	}
-	fmt.Println("✅ OTLP exporter created successfully")
+	logger.Info("OTLP exporter created successfully")
 
 	// Create resource
 	res, err := resource.New(ctx,
@@ -38,7 +41,7 @@ func InitTracer(serviceName, otlpEndpoint string) (func(), error) {
 		),
 	)
 	if err != nil {
-		fmt.Printf("❌ Failed to create resource: %v\n", err)
+		logger.Error("Failed to create resource", "error", err)
 		return nil, err
 	}
 

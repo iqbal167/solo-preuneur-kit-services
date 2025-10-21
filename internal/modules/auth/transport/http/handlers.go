@@ -2,7 +2,6 @@ package http
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -36,8 +35,6 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		),
 	)
 	defer span.End()
-
-	fmt.Printf("🔍 Creating span: auth.handler.register\n")
 
 	var req service.RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

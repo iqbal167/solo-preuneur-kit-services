@@ -56,6 +56,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      fluent-bit:
+        condition: service_started
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: 127.0.0.1:24224
+        tag: app
     networks:
       - app-network
 
@@ -75,6 +82,22 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    networks:
+      - app-network
+
+  # Fluent Bit
+  fluent-bit:
+    image: fluent/fluent-bit:latest
+    container_name: fluent-bit
+    ports:
+      - "24224:24224"
+    volumes:
+      - ./scripts/observability/fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+      - ./scripts/observability/fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
     networks:
       - app-network
 
